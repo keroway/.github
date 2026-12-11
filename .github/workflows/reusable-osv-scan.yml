@@ -3,14 +3,22 @@
 #
 # cargo / npm / pnpm / bun のロックファイルをまとめて 1 ツールで監査できるため、
 # 個別の `cargo audit` / `pnpm audit` の代わりに（または併用で）使う。
+#
+# スキャン後に「網羅性チェック」を行い、osv-scanner がロックファイルを読み飛ばした・
+# 一部しか読めなかった場合は脆弱性の有無に関係なく失敗させる（silent pass を作らない）。
+# 経緯: osv-scanner 2.4.0 は pnpm 12 の 2 ドキュメント構成の pnpm-lock.yaml を先頭
+# ドキュメント（pnpm 本体の 17 件）しか読まず、実際の依存を検査しないまま緑になっていた。
 name: reusable-osv-scan
 
 on:
   workflow_call:
     inputs:
       osv-scanner-version:
+        # 2.7.1 未満は pnpm-lock.yaml の 2 つ目以降の YAML ドキュメントを読まない
+        # （pnpm 12 の既定構成で依存が丸ごと検査対象から落ちる）。下げる場合も
+        # 網羅性チェックが読み飛ばしを検知して失敗させる。
         type: string
-        default: "2.4.0"
+        default: "2.7.1"
       allow-no-package-sources:
         # 「スキャン対象が1つも無い」ことを成功として扱う。既定は false。
         #
@@ -53,6 +61,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install osv-scanner
+        id: install
         env:
           VERSION: ${{ inputs.osv-scanner-version }}
         run: |
@@ -104,3 +113,130 @@ jobs:
           fi
 
           exit "$status"
+
+      - name: Verify scan coverage
+        # スキャン結果（脆弱性の有無）に関係なく、読み取りの網羅性を必ず検査する。
+        # Install osv-scanner が失敗した場合は osv-scanner が無いので走らせない。
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          # 1) 期待するロックファイル: git で追跡されているもの（osv-scanner は既定で
+          #    .gitignore 対象を読まないので、それに合わせる）。node_modules 配下は除く。
+          # 2) 存在照合: 各ロックファイルが osv-scanner の結果に現れること
+          #    （構文エラーや未対応形式で読み飛ばされた場合、結果から消えるだけで終了コードに出ない）。
+          # 3) 件数照合（pnpm-lock.yaml）: 全 YAML ドキュメントの packages: 直下のキー数以上を
+          #    osv-scanner が読んだこと。
+          command -v jq >/dev/null 2>&1 || {
+            echo "::error::jq が見つかりません。網羅性チェックを実行できないため失敗させます。"
+            exit 1
+          }
+
+          # git ls-files の失敗（.git が無い等）を「対象なし」と取り違えないよう、先に一時ファイルへ
+          # 書き出して終了コードを確かめる（プロセス置換だと失敗が set -e に伝わらない）。
+          listed="$RUNNER_TEMP/osv-coverage-lockfiles"
+          if ! git ls-files -z -- \
+            '*pnpm-lock.yaml' '*package-lock.json' '*npm-shrinkwrap.json' '*yarn.lock' \
+            '*bun.lock' '*Cargo.lock' '*go.mod' '*composer.lock' '*Gemfile.lock' \
+            '*poetry.lock' '*uv.lock' '*Pipfile.lock' >"$listed"; then
+            echo "::error::git ls-files に失敗しました。対象のロックファイルを列挙できないため失敗させます。"
+            exit 1
+          fi
+
+          # macOS のセルフホストランナーでは bash 3.2 が使われうるため、mapfile や grep -z を使わない。
+          expected=()
+          while IFS= read -r -d '' f; do
+            case "/$f" in */node_modules/*) continue ;; esac
+            # 「*pnpm-lock.yaml」は「foo-pnpm-lock.yaml」等にも当たるため、ファイル名で絞り直す。
+            case "${f##*/}" in
+              pnpm-lock.yaml | package-lock.json | npm-shrinkwrap.json | yarn.lock | bun.lock | \
+                Cargo.lock | go.mod | composer.lock | Gemfile.lock | poetry.lock | uv.lock | Pipfile.lock)
+                expected+=("$f")
+                ;;
+            esac
+          done <"$listed"
+
+          if [ "${#expected[@]}" -eq 0 ]; then
+            echo "網羅性チェック: 対象のロックファイルなし。"
+            exit 0
+          fi
+
+          # 照合用に JSON で再スキャンする（全パッケージを出力させる）。終了コードは
+          # 前のステップで判定済みなのでここでは見ず、JSON が得られたことだけを確かめる。
+          result="$RUNNER_TEMP/osv-coverage.json"
+          rm -f "$result"
+          osv-scanner scan source --recursive --all-packages --format json \
+            --output-file "$result" . >/dev/null 2>&1 || true
+          if ! jq -e '.results' "$result" >/dev/null 2>&1; then
+            echo "::error::osv-scanner の JSON 結果を取得できませんでした。網羅性を確認できないため失敗させます。"
+            exit 1
+          fi
+
+          # source.path は絶対パス。論理パスと物理パスの両方を剥がして相対パスに揃える。
+          root_l="$PWD/"
+          root_p="$(pwd -P)/"
+          scanned="$RUNNER_TEMP/osv-coverage-scanned.tsv"
+          jq -r '
+            [.results[] | {path: .source.path, n: ((.packages // []) | length)}]
+            | group_by(.path) | .[] | "\(.[0].path)\t\(map(.n) | add)"
+          ' "$result" |
+            while IFS=$'\t' read -r path n; do
+              path="${path#"$root_l"}"
+              path="${path#"$root_p"}"
+              printf '%s\t%s\n' "$path" "$n"
+            done >"$scanned"
+
+          failed=0
+          for f in "${expected[@]}"; do
+            got="$(awk -F '\t' -v f="$f" '$1 == f { print $2; found=1 } END { if (!found) print "" }' "$scanned")"
+            if [ "${f##*/}" = "pnpm-lock.yaml" ]; then
+              # 全 YAML ドキュメントのトップレベル packages: 直下のキー数（POSIX awk のみ）。
+              want="$(awk '
+                /^---[[:space:]]*$/ { insec = 0; next }
+                /^[^[:space:]#]/ { insec = ($0 ~ /^packages:[[:space:]]*$/); next }
+                insec && /^  [^[:space:]#]/ { n++ }
+                END { print n + 0 }
+              ' "$f")"
+              if [ "$want" -eq 0 ]; then
+                echo "ok      $f (依存なし)"
+                continue
+              fi
+              if [ -z "$got" ]; then
+                echo "::error file=$f::osv-scanner がこのロックファイルを読みませんでした（期待 $want 件）。"
+                failed=1
+              elif [ "$got" -lt "$want" ]; then
+                echo "::error file=$f::osv-scanner が読んだパッケージが不足しています（期待 $want 件、実際 $got 件）。osv-scanner の版がこの形式に対応しているか確認してください。"
+                failed=1
+              else
+                echo "ok      $f ($got / $want 件)"
+              fi
+            else
+              # 依存が 1 つも無いファイルは osv-scanner の結果に現れないため、存在照合から外す。
+              # （判定できる形式だけ。それ以外は依存なしでも現れなければ失敗させる＝安全側）
+              case "${f##*/}" in
+                go.mod)
+                  if ! grep -Eq '^[[:space:]]*require([[:space:]]|\()' "$f"; then
+                    echo "ok      $f (依存なし)"
+                    continue
+                  fi
+                  ;;
+                package-lock.json | npm-shrinkwrap.json)
+                  if [ "$(jq '[(.packages // {}) | keys[] | select(test("(^|/)node_modules/"))] | length' "$f")" -eq 0 ] &&
+                    [ "$(jq '(.dependencies // {}) | length' "$f")" -eq 0 ]; then
+                    echo "ok      $f (依存なし)"
+                    continue
+                  fi
+                  ;;
+              esac
+              if [ -z "$got" ]; then
+                echo "::error file=$f::osv-scanner がこのロックファイルを読みませんでした。構文エラーや未対応形式の可能性があります。"
+                failed=1
+              else
+                echo "ok      $f ($got 件)"
+              fi
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::スキャン網羅性チェックに失敗しました。脆弱性が無いことを確認できていません。"
+            exit 1
+          fi
