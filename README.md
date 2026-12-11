@@ -10,7 +10,7 @@ keroway の全リポジトリで共有する CI 基盤と標準テンプレー�
 | `reusable-gitleaks.yml` | gitleaks による secret スキャン（user 所有リポジトリ向け、PR コメント付き） | `templates/workflow-gitleaks.yml` |
 | `reusable-gitleaks-cli.yml` | gitleaks CLI による secret スキャン（organization 所有リポジトリ向け、ライセンス不要） | `templates/workflow-gitleaks-cli.yml` |
 | `reusable-workflow-lint.yml` | actionlint / zizmor / shellcheck / typos の静的検査 | `templates/workflow-lint.yml` |
-| `reusable-osv-scan.yml` | osv-scanner による依存脆弱性の横断監査（cargo/npm/pnpm/bun 対応） | `templates/workflow-osv-scan.yml` |
+| `reusable-osv-scan.yml` | osv-scanner による依存脆弱性の横断監査（cargo/npm/pnpm/bun 対応）。スキャン後に網羅性チェックを行い、追跡中のロックファイルを読み飛ばした・pnpm-lock.yaml のパッケージを読み切れなかった場合は失敗させる | `templates/workflow-osv-scan.yml` |
 | `reusable-ci-failure-issue.yml` | 監視対象workflowが失敗したら決定的にissueを起票/コメント追記（LLMポーリングの代替） | `templates/workflow-ci-failure-issue.yml` |
 
 呼び出し元は `uses: keroway/.github/.github/workflows/<name>.yml@main` で参照する
