@@ -107,7 +107,7 @@ jobs:
           # exit code と出力メッセージの両方が一致した場合のみ。
           if [ "$ALLOW_NO_SOURCES" = "true" ] &&
             [ "$status" -eq 128 ] &&
-            printf '%s' "$output" | grep -q 'No package sources found'; then
+            grep -q 'No package sources found' <<<"$output"; then
             echo "::notice::osv-scanner found no package sources. Treated as success because allow-no-package-sources=true."
             exit 0
           fi
