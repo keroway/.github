@@ -25,6 +25,14 @@ on:
         description: issue本文に追記するリポジトリ固有の補足（トラブルシュート手順など）
         type: string
         default: ""
+      default-branch-only:
+        description: >
+          true のとき、デフォルトブランチ（main）上の失敗だけを起票対象にする。
+          feature / renovate ブランチの失敗ごとに issue が増えるのを防ぐ
+          （keroway/.github#36）。fork の同名ブランチも除外する。
+          ブランチ別に起票したい呼び出し元だけ false にする。
+        type: boolean
+        default: true
       runs-on:
         description: >
           実行するランナーのラベル。**JSON 配列の文字列**で渡す
@@ -47,6 +55,7 @@ jobs:
         env:
           INPUT_LABEL: ${{ inputs.label }}
           INPUT_EXTRA_BODY: ${{ inputs.extra-body }}
+          INPUT_DEFAULT_BRANCH_ONLY: ${{ inputs.default-branch-only }}
         with:
           script: |
             const run = context.payload.workflow_run;
@@ -58,6 +67,17 @@ jobs:
             const { owner, repo } = context.repo;
             const label = process.env.INPUT_LABEL;
             const extraBody = process.env.INPUT_EXTRA_BODY;
+
+            // デフォルトブランチ以外（feature / renovate / fork）の失敗は起票しない。
+            // 失敗自体は PR の checks UI で見える（keroway/.github#36）。
+            if (process.env.INPUT_DEFAULT_BRANCH_ONLY === "true") {
+              const defaultBranch = context.payload.repository.default_branch;
+              const fromThisRepo = run.head_repository?.full_name === `${owner}/${repo}`;
+              if (run.head_branch !== defaultBranch || !fromThisRepo) {
+                core.info(`default-branch-only のため起票しない（branch=${run.head_branch}, default=${defaultBranch}）`);
+                return;
+              }
+            }
 
             // run.name / run.head_branch は対象workflow・ブランチ名由来でおおむね信頼できるが、
             // fork PRの場合ブランチ名は攻撃者が自由に設定できるため長さを切って安全側に倒す。
