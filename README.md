@@ -91,8 +91,8 @@ npm/github-actions の minor/patch グルーピングは `default.json5` 側が�
 
 ## アカウント既定のコミュニティヘルスファイル
 
-`ISSUE_TEMPLATE/` / `PULL_REQUEST_TEMPLATE.md` / `SECURITY.md` をリポジトリ直下に
-一切持たないリポジトリに対する GitHub の既定フォールバックとして機能する
+`.github/ISSUE_TEMPLATE/` / `PULL_REQUEST_TEMPLATE.md` / `SECURITY.md` は、同種のファイルを
+持たないリポジトリに対する GitHub の既定フォールバックとして機能する
 （[Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)）。
 リポジトリ側に同種のファイルがあればそちらが優先されるため、リポジトリ固有の
 チェックリストやセキュリティポリシー（`code-tactics/SECURITY.md` 等）には影響しない。
