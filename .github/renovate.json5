@@ -1,5 +1,9 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // 配布用テンプレートの uses: も更新対象にする（既定の検出対象は .github/workflows のみ）。
+  "github-actions": {
+    managerFilePatterns: ["/^templates/workflow-.+\\.yml$/"],
+  },
   extends: [
     "config:recommended",
     "schedule:weekly",

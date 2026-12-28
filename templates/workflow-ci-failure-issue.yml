@@ -19,7 +19,7 @@ permissions:
 jobs:
   file-or-update-issue:
     if: github.event.workflow_run.conclusion == 'failure'
-    uses: keroway/.github/.github/workflows/reusable-ci-failure-issue.yml@main # zizmor: ignore[unpinned-uses] — 同一アカウント内の自前 reusable workflow。SHA ピン化は Phase 2 で検討
+    uses: keroway/.github/.github/workflows/reusable-ci-failure-issue.yml@9df9d6d88da06573a9bbe542f610921eb689417c # v1.1.0
     with:
       # リポジトリ固有の補足が要る場合はここに追記する（トラブルシュート手順等）。
       extra-body: ""

@@ -13,15 +13,16 @@ keroway の全リポジトリで共有する CI 基盤と標準テンプレー�
 | `reusable-osv-scan.yml` | osv-scanner による依存脆弱性の横断監査（cargo/npm/pnpm/bun 対応）。スキャン後に網羅性チェックを行い、追跡中のロックファイルを読み飛ばした・pnpm-lock.yaml のパッケージを読み切れなかった場合は失敗させる | `templates/workflow-osv-scan.yml` |
 | `reusable-ci-failure-issue.yml` | 監視対象workflowが失敗したら決定的にissueを起票/コメント追記（LLMポーリングの代替）。既定ではデフォルトブランチの失敗のみ対象（`default-branch-only`） | `templates/workflow-ci-failure-issue.yml` |
 
-呼び出し元は `uses: keroway/.github/.github/workflows/<name>.yml@main` で参照する
-（テンプレート上の既定値。個々のリポジトリは keroway/.github#17 の方針でコミット SHA へ
-ピンし直すのが標準）。
+呼び出し元は、タグ付きコミットの SHA にピンし、コメントでタグを明記して参照する
+（keroway/.github#17。テンプレートもこの形で配布する）:
 
-**既知のトレードオフ**: テンプレートの既定は `@main`（ブランチ参照、未ピン）だが、
-`keroway/.github` の `main` が侵害された場合の波及範囲が全リポジトリの CI に及ぶため、
-各リポジトリで `docs/reusable-workflow-sha-pinning.md` の手順に沿ってコミット SHA へ
-ピンする（keroway/.github#17）。新規リポジトリ作成時にテンプレをコピーした直後は
-`@main` のままなので、SHA ピン化を忘れないこと。
+```yaml
+uses: keroway/.github/.github/workflows/<name>.yml@<commit SHA> # v1.1.0
+```
+
+`@main` は使わない。`main` が侵害された場合に、全リポジトリの CI へ即座に波及するため。
+更新は各リポジトリの Renovate がタグを見て PR を作る。したがって、reusable workflow の変更を
+配るには、`main` へのマージ後に**新しいタグを打つ**必要がある。
 
 ## このリポジトリ自身の検証
 

@@ -1,0 +1,4 @@
+# 個人ローカルのエージェント設定・実行成果物（共有しない）
+.pi/
+.pi-subagents/
+.claude/settings.local.json
