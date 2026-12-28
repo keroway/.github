@@ -14,6 +14,7 @@ on:
       gitleaks-version:
         description: 使用する gitleaks CLI のバージョン
         type: string
+        # renovate: datasource=github-releases depName=gitleaks/gitleaks
         default: "8.30.1"
       runs-on:
         description: >

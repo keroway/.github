@@ -18,7 +18,8 @@ on:
         # （pnpm 12 の既定構成で依存が丸ごと検査対象から落ちる）。下げる場合も
         # 網羅性チェックが読み飛ばしを検知して失敗させる。
         type: string
-        default: "2.7.1"
+        # renovate: datasource=github-releases depName=google/osv-scanner
+        default: "2.8.1"
       allow-no-package-sources:
         # 「スキャン対象が1つも無い」ことを成功として扱う。既定は false。
         #

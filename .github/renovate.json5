@@ -8,12 +8,37 @@
   timezone: "Asia/Tokyo",
   labels: ["dependencies"],
   prConcurrentLimit: 5,
+  // reusable workflow の `default:` に書いたツールの版を追跡する。
+  // 対象行の直前に `# renovate: datasource=... depName=...` を置く。
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/reusable-.+\\.yml$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+default: \"(?<currentValue>[^\"]+)\"",
+      ],
+      extractVersionTemplate: "^v?(?<version>.+)$",
+    },
+  ],
   packageRules: [
     {
       description: "GitHub Actions: マイナー / パッチはまとめて 1 PR にしてノイズを抑える（major は個別 PR）",
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch"],
       groupName: "github-actions",
+    },
+    {
+      description: "検査ツール: マイナー / パッチはまとめて 1 PR にする",
+      matchManagers: ["custom.regex"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "ci-tools",
+    },
+    {
+      description: "zizmor / shellcheck は新しい検査の追加で呼び出し元の CI を落としうる。全リポジトリで事前に試してから Dependency Dashboard で承認する",
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["zizmorcore/zizmor", "koalaman/shellcheck"],
+      groupName: "ci-linters",
+      dependencyDashboardApproval: true,
     },
   ],
 }

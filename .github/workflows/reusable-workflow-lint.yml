@@ -11,15 +11,19 @@ on:
     inputs:
       actionlint-version:
         type: string
+        # renovate: datasource=github-releases depName=rhysd/actionlint
         default: "1.7.12"
       shellcheck-version:
         type: string
+        # renovate: datasource=github-releases depName=koalaman/shellcheck
         default: "0.11.0"
       typos-version:
         type: string
-        default: "1.48.0"
+        # renovate: datasource=github-releases depName=crate-ci/typos
+        default: "1.53.0"
       zizmor-version:
         type: string
+        # renovate: datasource=github-releases depName=zizmorcore/zizmor
         default: "1.28.0"
       shell-paths:
         description: shellcheck の対象パス（スペース区切りの glob）。空なら *.sh を全体から検索
