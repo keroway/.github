@@ -33,6 +33,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: verification
+    attributes:
+      label: 検証方法
+      description: 修正できたことをどう確認するか（テスト名・コマンド・目視手順）。
+    validations:
+      required: false
+  - type: textarea
     id: environment
     attributes:
       label: 環境
