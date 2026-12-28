@@ -2,6 +2,8 @@
 name: secret-scan
 
 on:
+  # push は、main への直接 push を許すリポジトリのためのもの。branch protection で PR を
+  # 必須にしている場合は pull_request と重複するので削ってよい（keroway/.github#26）。
   push:
     branches: [main]
   pull_request:
@@ -19,4 +21,4 @@ concurrency:
 
 jobs:
   gitleaks:
-    uses: keroway/.github/.github/workflows/reusable-gitleaks.yml@main # zizmor: ignore[unpinned-uses] — 同一アカウント内の自前 reusable workflow。SHA ピン化は Phase 2 で検討
+    uses: keroway/.github/.github/workflows/reusable-gitleaks.yml@9df9d6d88da06573a9bbe542f610921eb689417c # v1.1.0

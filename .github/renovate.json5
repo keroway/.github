@@ -8,6 +8,10 @@
   timezone: "Asia/Tokyo",
   labels: ["dependencies"],
   prConcurrentLimit: 5,
+  // 配布用テンプレートの uses: も更新対象にする（既定の検出対象は .github/workflows のみ）。
+  "github-actions": {
+    managerFilePatterns: ["/^templates/workflow-.+\\.yml$/"],
+  },
   packageRules: [
     {
       description: "GitHub Actions: マイナー / パッチはまとめて 1 PR にしてノイズを抑える（major は個別 PR）",
