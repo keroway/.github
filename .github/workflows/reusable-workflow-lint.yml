@@ -68,6 +68,10 @@ jobs:
       # 配布物名は 4 ツールとも命名規則が違うので個別に組み立てる。
       # **未知の OS/arch では推測せず落とす** — 間違った URL は 404 になるが、
       # 「なぜか入らない」より「対応していない」と言う方が読み解ける。
+      #
+      # 既定の版は、展開前に SHA-256 を照合する。値は版と一緒に Renovate が更新する
+      # （renovate.json5 の customManagers）。呼び出し元が別の版を指定した場合は値が無いので、
+      # 警告を出して検証せずに使う。既定の版の登録漏れは `just check-checksums` が検知する。
       - name: Set up lint bin directory
         run: |
           set -euo pipefail
@@ -93,6 +97,18 @@ jobs:
           esac
           url="https://github.com/rhysd/actionlint/releases/download/v${VERSION}/${asset}"
           curl -sSfL "$url" -o "$RUNNER_TEMP/actionlint.tar.gz"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=rhysd/actionlint
+            v1.7.12/Linux) sha256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8" ;;
+            # renovate: datasource=github-release-attachments depName=rhysd/actionlint
+            v1.7.12/Darwin) sha256="aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/actionlint.tar.gz" | shasum -a 256 -c -
+          else
+            echo "::warning::actionlint $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/lint-bin" actionlint
           chmod 0755 "$RUNNER_TEMP/lint-bin/actionlint"
       - name: Run actionlint
@@ -123,6 +139,18 @@ jobs:
           esac
           url="https://github.com/zizmorcore/zizmor/releases/download/v${VERSION}/${asset}"
           curl -sSfL "$url" -o "$RUNNER_TEMP/zizmor.tar.gz"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=zizmorcore/zizmor
+            v1.28.0/Linux) sha256="e87b67160194884e375a46a12c57ccc904f762b53845f254fab7f17d98809c09" ;;
+            # renovate: datasource=github-release-attachments depName=zizmorcore/zizmor
+            v1.28.0/Darwin) sha256="54949bbd6b4c8527046bb8990bac9e0dab3eec787640f4e6199ae121dd1040be" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/zizmor.tar.gz" | shasum -a 256 -c -
+          else
+            echo "::warning::zizmor $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP/lint-bin" zizmor
           chmod 0755 "$RUNNER_TEMP/lint-bin/zizmor"
       - name: Run zizmor
@@ -154,6 +182,18 @@ jobs:
           esac
           url="https://github.com/koalaman/shellcheck/releases/download/v${VERSION}/${asset}"
           curl -sSfL "$url" -o "$RUNNER_TEMP/shellcheck.tar.xz"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=koalaman/shellcheck
+            v0.11.0/Linux) sha256="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198" ;;
+            # renovate: datasource=github-release-attachments depName=koalaman/shellcheck
+            v0.11.0/Darwin) sha256="56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/shellcheck.tar.xz" | shasum -a 256 -c -
+          else
+            echo "::warning::shellcheck $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP" "shellcheck-v${VERSION}/shellcheck"
           install -m 0755 "$RUNNER_TEMP/shellcheck-v${VERSION}/shellcheck" "$RUNNER_TEMP/lint-bin/shellcheck"
       - name: Run shellcheck
@@ -192,6 +232,18 @@ jobs:
           esac
           url="https://github.com/crate-ci/typos/releases/download/v${VERSION}/${asset}"
           curl -sSfL "$url" -o "$RUNNER_TEMP/typos.tar.gz"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=crate-ci/typos
+            v1.53.0/Linux) sha256="e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681" ;;
+            # renovate: datasource=github-release-attachments depName=crate-ci/typos
+            v1.53.0/Darwin) sha256="a4877e9ec7062dcd4115a65184c31452dbdc59f06e42c81e13a2230710d92717" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/typos.tar.gz" | shasum -a 256 -c -
+          else
+            echo "::warning::typos $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           mkdir -p "$RUNNER_TEMP/typos-extract"
           tar -xzf "$RUNNER_TEMP/typos.tar.gz" -C "$RUNNER_TEMP/typos-extract" ./typos
           install -m 0755 "$RUNNER_TEMP/typos-extract/typos" "$RUNNER_TEMP/lint-bin/typos"

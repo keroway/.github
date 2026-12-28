@@ -14,6 +14,7 @@ on:
       - ".github/workflows/**"
       - "templates/workflow-*.yml"
       - "templates/*.sh"
+      - "scripts/*.sh"
   # pull_request は paths で絞らず全 PR で走らせる。将来この check を required にしたとき、
   # 対象外パスの PR で「期待されているが待機中」のまま止まる paths-filter 特有の詰まりを
   # 避けるため（keroway/.github#31）。1 ジョブ 5 分以内・4 ツールとも軽量なのでコストは小さい。
@@ -43,3 +44,13 @@ jobs:
     uses: ./.github/workflows/reusable-workflow-lint.yml # zizmor: ignore[self-repository] — actionlint 1.7.12が$/構文未対応（keroway/.github#31）
     with:
       extra-workflow-paths: "templates/workflow-*.yml"
+
+  # 既定の版だけ上げて SHA-256 を更新し忘れると、検証が警告だけで素通りするため落とす。
+  tool-checksums:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-tool-checksums.sh

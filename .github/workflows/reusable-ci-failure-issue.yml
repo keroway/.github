@@ -50,6 +50,11 @@ jobs:
   file-or-update-issue:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
+    # 「open issue を探す → 無ければ作る」を直列にし、同時に失敗したときの重複起票を防ぐ。
+    # 待てるのは 1 件だけで、3 件以上重なると途中のコメントが省かれる（issue 自体は残る）。
+    concurrency:
+      group: ci-failure-issue-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
