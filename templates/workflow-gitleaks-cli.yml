@@ -3,8 +3,9 @@
 name: secret-scan
 
 on:
-  # push は、main への直接 push を許すリポジトリのためのもの。branch protection で PR を
-  # 必須にしている場合は pull_request と重複するので削ってよい（keroway/.github#26）。
+  # push は、main への直接 push を許すリポジトリのためのもの。branch protection で PR と
+  # gitleaks チェックの成功を両方とも必須にしている場合だけ、pull_request と重複するので
+  # 削ってよい（keroway/.github#26）。
   push:
     branches: [main]
   pull_request:
