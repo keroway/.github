@@ -31,6 +31,10 @@ uses: keroway/.github/.github/workflows/<name>.yml@<commit SHA> # v1.1.0
 `.github/workflows/` に加えて `templates/workflow-*.yml`（`<対象workflow名>` のような
 未展開 placeholder を含むテンプレートも意図的に対象へ含める）と `templates/*.sh` を検査する
 （keroway/.github#31）。ローカルでは同じ4項目を `just check` で実行できる（`justfile` 参照）。
+
+検査ツールのバイナリは、固定した SHA-256 と照合してから使う。版とハッシュは Renovate が一緒に更新する。
+既定の版にハッシュの登録漏れがあると `just check`（CI では `tool-checksums` ジョブ）が失敗する。
+呼び出し元が input で別の版を指定した場合は、警告を出して照合せずに使う。
 リポジトリ固有ルールは [CLAUDE.md](./CLAUDE.md)（`AGENTS.md` はそこへの symlink）。
 
 ## テンプレート（`templates/`）

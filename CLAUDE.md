@@ -12,8 +12,8 @@
 - `templates/` はコピー用テンプレートであり、`<...>` のような未展開 placeholder を含むファイルがある
   （`templates/workflow-ci-failure-issue.yml` の `<対象workflow名>` 等）。これは意図的な状態であり、
   「plaseholder があるから」という理由で検査を skip しない。
-- コミット前のローカル検証は `just check`（actionlint / shellcheck / typos。テンプレートの
-  workflow ファイル・shell script も対象に含む）。CI と同じ4項目を実行する
+- コミット前のローカル検証は `just check`（actionlint / shellcheck / typos / ツールの SHA-256 登録漏れ。テンプレートの
+  workflow ファイル・shell script も対象に含む）。lint 4項目を CI で実行する
   reusable workflow は `reusable-workflow-lint.yml`。
 - `.github/workflows/workflow-lint.yml` はこのリポジトリ自身の lint ゲート（`templates/workflow-lint.yml`
   は配布用の別ファイルで、他リポジトリへの呼び出し元テンプレート）。両者を混同しない。

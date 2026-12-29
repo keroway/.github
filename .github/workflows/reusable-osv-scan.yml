@@ -81,6 +81,18 @@ jobs:
           # パスワード無し sudo を前提にできず、**マシンに副作用を残す**ため。
           mkdir -p "$RUNNER_TEMP/osv-bin"
           curl -sSfL "https://github.com/google/osv-scanner/releases/download/v${VERSION}/${asset}" -o "$RUNNER_TEMP/osv-bin/osv-scanner"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=google/osv-scanner
+            v2.8.1/Linux) sha256="57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f" ;;
+            # renovate: datasource=github-release-attachments depName=google/osv-scanner
+            v2.8.1/Darwin) sha256="93c32a5854767fe0d99a5065ee082d9d9f62a20499b3dae2d0d7d21e62d84fe5" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/osv-bin/osv-scanner" | shasum -a 256 -c -
+          else
+            echo "::warning::osv-scanner $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           chmod 0755 "$RUNNER_TEMP/osv-bin/osv-scanner"
           echo "$RUNNER_TEMP/osv-bin" >> "$GITHUB_PATH"
       - name: Run osv-scanner

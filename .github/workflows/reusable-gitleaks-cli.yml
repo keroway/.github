@@ -64,6 +64,18 @@ jobs:
           # パスワード無し sudo を前提にできず、**マシンに副作用を残す**ため。
           mkdir -p "$RUNNER_TEMP/gitleaks-bin"
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${asset}" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          case "v${VERSION}/$(uname -s)" in
+            # renovate: datasource=github-release-attachments depName=gitleaks/gitleaks
+            v8.30.1/Linux) sha256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" ;;
+            # renovate: datasource=github-release-attachments depName=gitleaks/gitleaks
+            v8.30.1/Darwin) sha256="b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5" ;;
+            *) sha256="" ;;
+          esac
+          if [ -n "$sha256" ]; then
+            echo "$sha256  $RUNNER_TEMP/gitleaks.tar.gz" | shasum -a 256 -c -
+          else
+            echo "::warning::gitleaks $VERSION の SHA-256 が未登録のため、検証せずに使います。"
+          fi
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
           chmod 0755 "$RUNNER_TEMP/gitleaks-bin/gitleaks"
           echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"

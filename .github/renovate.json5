@@ -23,6 +23,14 @@
       ],
       extractVersionTemplate: "^v?(?<version>.+)$",
     },
+    {
+      // 配布物の SHA-256。版（タグ名）とハッシュを一緒に更新する。
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/reusable-.+\\.yml$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>github-release-attachments) depName=(?<depName>\\S+)\\s+(?<currentValue>v[^/\\s]+)/\\w+\\) sha256=\"(?<currentDigest>[0-9a-f]{64})\"",
+      ],
+    },
   ],
   packageRules: [
     {
